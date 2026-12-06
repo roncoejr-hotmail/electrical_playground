@@ -55,6 +55,10 @@ public final class Geometry {
         return dot > 0 && dot < len2;
     }
 
+    private static boolean onSegment(Pt q, Pt a, Pt b) {
+        return q.equals(a) || q.equals(b) || onSegmentInterior(q, a, b);
+    }
+
     /** Split wires wherever another part's terminal lands in the middle of them, so dropping a part onto a wire connects it. */
     public static List<Part> normalizeWires(List<Part> parts) {
         List<Pt> pins = new ArrayList<>();
@@ -93,8 +97,7 @@ public final class Geometry {
         all.add(placed);
         List<Part> next = normalizeWires(all);
         if (placed.kind == PartKind.WIRE || placed.kind == PartKind.GROUND || placed.kind.isTransistor()) return next;
-        next.removeIf(q -> q.kind == PartKind.WIRE
-                && ((q.a.equals(placed.a) && q.b.equals(placed.b)) || (q.a.equals(placed.b) && q.b.equals(placed.a))));
+        next.removeIf(q -> q.kind == PartKind.WIRE && onSegment(q.a, placed.a, placed.b) && onSegment(q.b, placed.a, placed.b));
         return next;
     }
 }
