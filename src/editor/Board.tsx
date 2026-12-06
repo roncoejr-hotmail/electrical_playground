@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { si } from '../format'
 import { CATALOG } from '../sim/catalog'
-import { isTransistor, normalizeWires, terminals, transistorLocal } from '../sim/geometry'
+import { isTransistor, normalizeWires, onSegmentInterior, terminals, transistorLocal } from '../sim/geometry'
 import type { Part, PartKind, PartReading, Pt } from '../sim/types'
 import { ptEq, ptKey } from '../sim/types'
 import { G, voltColor } from './colors'
