@@ -200,3 +200,27 @@ describe('normalizeWires', () => {
     expect(after).toEqual([])
   })
 })
+
+describe('lesson goals and parsing', () => {
+  it('does not pass the parallel lesson by over-driving the series bulbs', async () => {
+    const { parseSI } = await import('../format')
+    expect(parseSI('4,7k')).toBeNull()
+    expect(parseSI('4.7kΩ')).toBe(4700)
+    const lesson = LESSONS.find((l) => l.id === 'parallel')!
+    const parts = buildLesson(lesson).map((p) => (p.id === 'bat' ? { ...p, props: { ...p.props, voltage: 12 } } : p))
+    const { sim } = run(parts, 0.05)
+    const goal = lesson.goals.find((g) => g.id === 'parallel')!
+    const ctx = {
+      parts,
+      readings: sim.readings,
+      selectedId: null,
+      burned: new Set<string>(),
+      mem: {},
+      part: (id: string) => parts.find((p) => p.id === id),
+      r: (id: string) => sim.readings.get(id),
+      ofKind: (kind: PartKind) => parts.filter((p) => p.kind === kind && sim.readings.has(p.id)).map((p) => ({ part: p, r: sim.readings.get(p.id)! })),
+    }
+    expect(goal.check(ctx as never)).toBe(false)
+  })
+})
+
