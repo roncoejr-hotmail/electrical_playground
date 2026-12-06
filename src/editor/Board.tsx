@@ -216,10 +216,22 @@ export function Board(props: Props) {
         const placed = part
         let next = normalizeWires([...partsRef.current, placed])
         if (placed.kind !== 'wire' && !isTransistor(placed)) {
-          // A part dropped onto a wire is inserted in series: drop every wire piece lying under it.
-          const under = (q: Pt) => ptEq(q, placed.a) || ptEq(q, placed.b) || onSegmentInterior(q, placed.a, placed.b)
-          const shorts = (q: Part) => q.kind === 'wire' && under(q.a) && under(q.b)
-          next = next.filter((q) => !shorts(q))
+          // A part dropped onto a wire is inserted in series: drop the wire pieces under it, but only when they
+          // chain from one pin to the other (i.e. would short it); otherwise they still connect other parts.
+          const on = (q: Pt) => ptEq(q, placed.a) || ptEq(q, placed.b) || onSegmentInterior(q, placed.a, placed.b)
+          const under = next.filter((q) => q.kind === 'wire' && on(q.a) && on(q.b))
+          const reached = new Set([ptKey(placed.a)])
+          for (let grew = true; grew; ) {
+            grew = false
+            for (const q of under) {
+              if (reached.has(ptKey(q.a)) !== reached.has(ptKey(q.b))) {
+                reached.add(ptKey(q.a))
+                reached.add(ptKey(q.b))
+                grew = true
+              }
+            }
+          }
+          if (reached.has(ptKey(placed.b))) next = next.filter((q) => !under.includes(q))
         }
         props.commit(next)
         if (tool !== 'wire') props.onSelect(part.id)
