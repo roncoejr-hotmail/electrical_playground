@@ -653,15 +653,10 @@ public final class App {
     }
 
     private void rotateSelected() {
-        Part p = selectedId == null ? null : find(selectedId);
+        String id = selectedId != null ? selectedId : hoverId;
+        Part p = id == null ? null : find(id);
         if (p == null) return;
-        edit(() -> {
-            if (p.kind.isTransistor()) p.rot = (p.rot + 1) % 4;
-            else if (p.kind != PartKind.GROUND) {
-                double[] d = Geometry.rotate(p.b.x() - p.a.x(), p.b.y() - p.a.y(), 1);
-                p.b = new Pt(p.a.x() + (int) d[0], p.a.y() + (int) d[1]);
-            }
-        });
+        edit(() -> Geometry.rotatePart(p));
     }
 
     private void flipSelected() {
@@ -776,7 +771,7 @@ public final class App {
         }
         ImGui.spacing();
         ImGui.separator();
-        ImGui.textWrapped("Click to place (R rotates). Drag parts to move. Click a switch to flip it. Right-drag pans, wheel zooms. "
+        ImGui.textWrapped("Click to place (R rotates). R also rotates the selected or hovered part. Drag parts to move. Click a switch to flip it. Right-drag pans, wheel zooms. "
                 + "Del deletes, F flips, Space pauses, Ctrl+Z / Ctrl+Y undo/redo.");
         ImGui.end();
     }

@@ -196,4 +196,15 @@ class SimulatorTest {
         var ctx = new Lessons.GoalCtx(parts, sim.readings(), null, java.util.Set.of(), new HashMap<>());
         assertTrue(!lesson.goals().getFirst().check().test(ctx));
     }
+
+    @Test
+    void rotatingAPartKeepsItCentredInPlace() {
+        Part r = new Part(Geometry.newId("resistor"), PartKind.RESISTOR, new Pt(2, 2), new Pt(6, 2), 0, new HashMap<>(), false);
+        Geometry.rotatePart(r);
+        assertEquals(new Pt(4, 0), r.a);
+        assertEquals(new Pt(4, 4), r.b);
+        for (int i = 0; i < 3; i++) Geometry.rotatePart(r);
+        assertEquals(new Pt(2, 2), r.a);
+        assertEquals(new Pt(6, 2), r.b);
+    }
 }

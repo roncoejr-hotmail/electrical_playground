@@ -27,6 +27,22 @@ public final class Geometry {
         };
     }
 
+    /** Rotates a part 90° clockwise about its centre, so it stays where it is on the board. */
+    public static void rotatePart(Part p) {
+        if (p.kind.isTransistor()) {
+            p.rot = (p.rot + 1) % 4;
+            return;
+        }
+        if (p.kind == PartKind.GROUND) return;
+        double mx = (p.a.x() + p.b.x()) / 2.0, my = (p.a.y() + p.b.y()) / 2.0;
+        p.a = rotateAbout(p.a, mx, my);
+        p.b = rotateAbout(p.b, mx, my);
+    }
+
+    private static Pt rotateAbout(Pt q, double mx, double my) {
+        return new Pt((int) Math.round(mx - (q.y() - my)), (int) Math.round(my + (q.x() - mx)));
+    }
+
     /** Transform a point in the transistor's local frame (base pin at origin) to grid space. */
     public static double[] transistorLocal(Part p, double dx, double dy) {
         double[] r = rotate(p.flag("mirror") ? -dx : dx, dy, p.rot);
