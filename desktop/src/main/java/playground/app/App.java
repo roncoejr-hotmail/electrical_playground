@@ -288,6 +288,7 @@ public final class App {
         if (from.isEmpty()) return;
         to.push(copy(parts));
         setParts(from.pop());
+        if (lesson == null) Persistence.saveSandbox(parts);
     }
 
     private Part find(String id) {
