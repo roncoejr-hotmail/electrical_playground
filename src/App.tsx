@@ -148,7 +148,9 @@ export default function App() {
         const perFrame = Math.max(1, Math.min(steps, Math.ceil(steps * DT * fmax * 40)))
         const every = Math.max(1, Math.floor(steps / perFrame))
         const burned: string[] = []
-        for (let i = 0; i < steps; i++) {
+        // Cap work per frame so hard nonlinear transitions slow the simulation instead of freezing the UI.
+        const deadline = performance.now() + 12
+        for (let i = 0; i < steps && performance.now() < deadline; i++) {
           burned.push(...sim.step(DT))
           const r = L.selectedId && (i + 1) % every === 0 ? sim.readings.get(L.selectedId) : undefined
           if (r) samplesRef.current.push({ t: sim.time, v: r.vab, i: r.current })

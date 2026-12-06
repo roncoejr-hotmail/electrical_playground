@@ -14,7 +14,7 @@ const DIODE_IS = 1e-14
 const BJT_IS = 1e-14
 const BETA_R = 1
 const THERMAL_TAU = 0.25
-const MAX_SUBSTEP_DEPTH = 3
+const MAX_SUBSTEP_DEPTH = 2
 const SUBSTEPS = 4
 export const SHORT_CIRCUIT_AMPS = 3
 
@@ -178,7 +178,7 @@ export class Simulator {
     const nonlinear = this.parts.some(
       (p) => !this.broken.has(p.id) && (p.kind === 'diode' || p.kind === 'led' || p.kind === 'npn' || p.kind === 'pnp'),
     )
-    const maxIter = nonlinear ? 200 : 1
+    const maxIter = nonlinear ? 25 : 1
     const vStart = this.v.slice()
     this.converged = false
     for (let iter = 0; iter < maxIter; iter++) {
