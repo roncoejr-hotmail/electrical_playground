@@ -182,6 +182,8 @@ export class Simulator {
     )
     const maxIter = nonlinear ? 25 : 1
     const vStart = this.v.slice()
+    let best = vStart
+    let bestDelta = Infinity
     this.converged = false
     for (let iter = 0; iter < maxIter; iter++) {
       this.A.fill(0)
@@ -193,10 +195,16 @@ export class Simulator {
       const x = solveLinear(this.A, this.z, m)
       // SPICE-style tolerance: nearly floating nodes (open switches, GMIN) carry roundoff far above any fixed absolute bound.
       let settled = true
+      let delta = 0
       for (let i = 0; i < m; i++) {
         const d = Math.abs(x[i] - this.v[i + 1])
         if (d > VNTOL + RELTOL * Math.max(Math.abs(x[i]), Math.abs(this.v[i + 1]))) settled = false
+        if (d > delta) delta = d
         this.v[i + 1] = x[i]
+      }
+      if (iter > 0 && delta < bestDelta && Number.isFinite(delta)) {
+        bestDelta = delta
+        best = this.v.slice()
       }
       if (!nonlinear || (iter > 0 && settled && !this.limited)) {
         this.converged = true
@@ -210,6 +218,9 @@ export class Simulator {
       for (let k = 0; k < SUBSTEPS; k++) burned.push(...this.advance(dt / SUBSTEPS, depth + 1))
       return burned
     }
+    // Out of retries: keep the most settled iterate, not whatever the last (possibly diverged) one was,
+    // so a wild guess never lands in capacitor/inductor history as a real voltage.
+    if (!this.converged) this.v.set(best)
     for (let i = 1; i < this.n; i++) if (!Number.isFinite(this.v[i])) this.v[i] = 0
 
     this.time += dt

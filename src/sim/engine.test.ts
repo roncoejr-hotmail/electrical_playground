@@ -170,6 +170,15 @@ describe('normalizeWires', () => {
     expect(Math.abs(sim.readings.get('cap')!.vab)).toBeGreaterThan(5)
   })
 
+  it('keeps a fast blinker intact when Newton fails mid-transition', () => {
+    for (const capacitance of [0.47e-6, 1e-6]) {
+      const parts = buildLesson(LESSONS.find((l) => l.id === 'blinker')!).map((p) =>
+        p.kind === 'capacitor' ? { ...p, props: { ...p.props, capacitance } } : p,
+      )
+      expect(run(parts, 2, 5e-4).burned).toEqual([])
+    }
+  })
+
   it('pins a newly grounded node to 0 V', () => {
     const parts = loop(9, [mk('resistor', 0, 0, 4, 0, { resistance: 1000 }, 'r1'), mk('resistor', 4, 0, 8, 0, { resistance: 1000 }, 'r2')])
     const { sim } = run(parts, 0.01)
