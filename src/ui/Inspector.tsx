@@ -162,8 +162,9 @@ function Readings({ part, r }: { part: Part; r: PartReading }) {
       return (
         <>
           <Row label="Voltage" value={si(V, 'V')} />
-          <Row label="Charge  Q = C·V" value={si(C * V, 'C')} />
-          <Row label="Energy  ½CV²" value={si(0.5 * C * V * V, 'J')} />
+          {/* A burnt capacitor is an open circuit: its terminal voltage isn't stored charge. */}
+          {!part.broken && <Row label="Charge  Q = C·V" value={si(C * V, 'C')} />}
+          {!part.broken && <Row label="Energy  ½CV²" value={si(0.5 * C * V * V, 'J')} />}
           <Row label={Math.abs(r.current) < 1e-9 ? 'Current' : r.current * r.vab > 0 ? 'Charging' : 'Discharging'} value={si(I, 'A')} />
           <Meter label={`Voltage vs ${rating} V rating`} value={V} max={rating * 1.25} color="#5fd4ff" danger={rating} />
         </>

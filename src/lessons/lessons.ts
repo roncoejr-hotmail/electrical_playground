@@ -246,7 +246,7 @@ export const LESSONS: Lesson[] = [
       w(28, 14, 18, 14),
     ],
     goals: [
-      { id: 'charge', text: 'Close the left switch and watch the capacitor charge above 8 V.', check: (c) => Math.abs(c.r('cap')?.vab ?? 0) > 8 },
+      { id: 'charge', text: 'Close the left switch and watch the capacitor charge above 8 V.', check: (c) => !c.part('cap')?.broken && Math.abs(c.r('cap')?.vab ?? 0) > 8 },
       {
         id: 'hold',
         text: 'Open the left switch. The capacitor holds its charge!',
