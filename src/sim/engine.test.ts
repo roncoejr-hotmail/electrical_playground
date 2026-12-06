@@ -156,6 +156,20 @@ describe('normalizeWires', () => {
     expect(run(buildLesson(LESSONS.find((l) => l.id === 'blinker')!), 2, 5e-4).burned).toEqual([])
   })
 
+  it('converges while a capacitor charges next to an open-switch branch', () => {
+    const lesson = LESSONS.find((l) => l.id === 'capacitor')!
+    const parts = buildLesson(lesson).map((p) => (p.id === 'swc' ? { ...p, props: { ...p.props, closed: true } } : p))
+    const sim = new Simulator()
+    sim.setCircuit(parts)
+    let failed = 0
+    for (let i = 0; i < 2000; i++) {
+      sim.step(5e-4)
+      if (!sim.converged) failed++
+    }
+    expect(failed).toBeLessThan(100)
+    expect(Math.abs(sim.readings.get('cap')!.vab)).toBeGreaterThan(5)
+  })
+
   it('pins a newly grounded node to 0 V', () => {
     const parts = loop(9, [mk('resistor', 0, 0, 4, 0, { resistance: 1000 }, 'r1'), mk('resistor', 4, 0, 8, 0, { resistance: 1000 }, 'r2')])
     const { sim } = run(parts, 0.01)

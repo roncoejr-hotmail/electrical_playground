@@ -15,6 +15,8 @@ const BJT_IS = 1e-14
 const BETA_R = 1
 const THERMAL_TAU = 0.25
 const MAX_SUBSTEP_DEPTH = 2
+const VNTOL = 1e-6
+const RELTOL = 1e-4
 const SUBSTEPS = 4
 export const SHORT_CIRCUIT_AMPS = 3
 
@@ -189,13 +191,14 @@ export class Simulator {
       for (let i = 0; i < m; i++) this.A[i * m + i] += GMIN
       for (const t of this.ties) this.A[(t - 1) * m + (t - 1)] += 1
       const x = solveLinear(this.A, this.z, m)
-      let delta = 0
+      // SPICE-style tolerance: nearly floating nodes (open switches, GMIN) carry roundoff far above any fixed absolute bound.
+      let settled = true
       for (let i = 0; i < m; i++) {
         const d = Math.abs(x[i] - this.v[i + 1])
-        if (d > delta) delta = d
+        if (d > VNTOL + RELTOL * Math.max(Math.abs(x[i]), Math.abs(this.v[i + 1]))) settled = false
         this.v[i + 1] = x[i]
       }
-      if (!nonlinear || (iter > 0 && delta < 1e-7 && !this.limited)) {
+      if (!nonlinear || (iter > 0 && settled && !this.limited)) {
         this.converged = true
         break
       }
