@@ -181,6 +181,13 @@ class SimulatorTest {
     }
 
     @Test
+    void placingWithOnePinOnAWireKeepsTheWire() {
+        List<Part> parts = loop(9, mk(PartKind.RESISTOR, 0, 0, 4, 0, "r1", "resistance", 1000.0), mk(PartKind.WIRE, 4, 0, 8, 0, null));
+        List<Part> next = Geometry.place(parts, mk(PartKind.RESISTOR, 6, 0, 10, 0, "r2", "resistance", 1000.0));
+        assertTrue(run(next, 0.01).sim.reading("r1").current() > 8e-3);
+    }
+
+    @Test
     void overdrivenSeriesBulbsDoNotPassParallelLesson() {
         var lesson = Lessons.byId("parallel");
         List<Part> parts = lesson.buildCircuit();

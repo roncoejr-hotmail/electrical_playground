@@ -97,7 +97,21 @@ public final class Geometry {
         all.add(placed);
         List<Part> next = normalizeWires(all);
         if (placed.kind == PartKind.WIRE || placed.kind == PartKind.GROUND || placed.kind.isTransistor()) return next;
-        next.removeIf(q -> q.kind == PartKind.WIRE && onSegment(q.a, placed.a, placed.b) && onSegment(q.b, placed.a, placed.b));
+        // Only wire pieces under the part that chain from one pin to the other short it; anything else stays connected.
+        List<Part> under = new ArrayList<>();
+        for (Part q : next) if (q.kind == PartKind.WIRE && onSegment(q.a, placed.a, placed.b) && onSegment(q.b, placed.a, placed.b)) under.add(q);
+        java.util.Set<Pt> reached = new java.util.HashSet<>(List.of(placed.a));
+        for (boolean grew = true; grew; ) {
+            grew = false;
+            for (Part q : under) {
+                if (reached.contains(q.a) != reached.contains(q.b)) {
+                    reached.add(q.a);
+                    reached.add(q.b);
+                    grew = true;
+                }
+            }
+        }
+        if (reached.contains(placed.b)) next.removeAll(under);
         return next;
     }
 }
