@@ -238,9 +238,13 @@ public final class Lessons {
                                     c -> c.num("rb1", "resistance") > 1e5 && c.num("rb2", "resistance") > 1e5)),
                     "Feedback + delay = oscillation. The same idea makes clocks tick inside every computer."));
 
+    /** Bright lamps that each see (nearly) the full battery voltage, i.e. are wired in parallel across it. */
     private static boolean brightLamps(GoalCtx c, int count) {
         var lamps = c.ofKind(PartKind.LAMP);
-        return lamps.size() >= count && lamps.stream().allMatch(e -> e.getValue().brightness() >= 0.8);
+        var bats = c.ofKind(PartKind.BATTERY);
+        if (lamps.size() < count || bats.isEmpty()) return false;
+        double vbat = Math.abs(bats.getFirst().getValue().vab());
+        return lamps.stream().allMatch(e -> e.getValue().brightness() >= 0.8 && Math.abs(e.getValue().vab()) >= 0.9 * vbat);
     }
 
     public static Lesson byId(String id) {
