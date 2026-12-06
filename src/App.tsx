@@ -103,7 +103,8 @@ export default function App() {
   const simRef = useRef(new Simulator())
   const phasesRef = useRef(new Map<string, number>())
   const samplesRef = useRef<Sample[]>([])
-  // Smoothed fraction of unconverged steps, so a rare hard transition doesn't flash the solver warning.
+  // Per-step moving average of unconverged steps (~100-step window). Averaging per frame would overweight the
+  // few expensive failed steps that fill a frame's time budget during a transition.
   const struggleRef = useRef(0)
   const burstsRef = useRef<Burst[]>([])
   const burnedEverRef = useRef(new Set<string>())
@@ -151,14 +152,12 @@ export default function App() {
         const every = Math.max(1, Math.floor(steps / perFrame))
         const burned: string[] = []
         // Cap work per frame so hard nonlinear transitions slow the simulation instead of freezing the UI.
-        const deadline = performance.now() + 12
+        // On slow-rendering machines frames are long anyway, so give the solver a larger share of each one.
+        const deadline = performance.now() + Math.min(25, Math.max(12, dtReal * 1000 * 0.4))
         let sampled = false
-        let ran = 0
-        let failed = 0
         for (let i = 0; i < steps && performance.now() < deadline; i++) {
           burned.push(...sim.step(DT))
-          ran++
-          if (!sim.converged) failed++
+          struggleRef.current += ((sim.converged ? 0 : 1) - struggleRef.current) * 0.01
           const r = L.selectedId && (i + 1) % every === 0 ? sim.readings.get(L.selectedId) : undefined
           if (r) {
             samplesRef.current.push({ t: sim.time, v: r.vab, i: r.current })
@@ -168,7 +167,6 @@ export default function App() {
         // The deadline can cut the loop before the first scheduled sample; never leave the scope blank.
         const last = !sampled && L.selectedId ? sim.readings.get(L.selectedId) : undefined
         if (last) samplesRef.current.push({ t: sim.time, v: last.vab, i: last.current })
-        struggleRef.current += (failed / Math.max(ran, 1) - struggleRef.current) * 0.1
         if (samplesRef.current.length > 400) samplesRef.current.splice(0, samplesRef.current.length - 400)
         if (burned.length > 0) {
           const ids = new Set(burned)
