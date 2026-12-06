@@ -133,7 +133,6 @@ public final class App {
             imguiGl.render(ImGui.getDrawData(), fbw[0], fbh[0]);
             glfwSwapBuffers(window);
         }
-        if (lesson == null) Persistence.saveSandbox(parts);
         shutdown();
     }
 
