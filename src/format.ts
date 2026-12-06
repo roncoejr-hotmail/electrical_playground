@@ -21,7 +21,7 @@ export function si(value: number, unit: string, digits = 3): string {
 
 /** Parse "4.7k", "100u", "2.2 µF", "10M" into a number. */
 export function parseSI(text: string): number | null {
-  const m = text.trim().match(/^(-?\d*\.?\d+(?:e-?\d+)?)\s*([pnuµmkKM]?)/)
+  const m = text.trim().match(/^(-?\d*\.?\d+(?:[eE][-+]?\d+)?)\s*([pnuµmkKM]?)/)
   if (!m) return null
   const mult: Record<string, number> = { p: 1e-12, n: 1e-9, u: 1e-6, µ: 1e-6, m: 1e-3, '': 1, k: 1e3, K: 1e3, M: 1e6 }
   const v = parseFloat(m[1]) * mult[m[2]]
