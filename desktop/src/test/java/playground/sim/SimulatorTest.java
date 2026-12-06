@@ -207,4 +207,12 @@ class SimulatorTest {
         assertEquals(new Pt(2, 2), r.a);
         assertEquals(new Pt(6, 2), r.b);
     }
+
+    @Test
+    void fourTurnsRestoreAnOddLengthWire() {
+        Part w = new Part(Geometry.newId("wire"), PartKind.WIRE, new Pt(0, 0), new Pt(3, 0), 0, new HashMap<>(), false);
+        for (int i = 0; i < 4; i++) Geometry.rotatePart(w);
+        assertEquals(new Pt(0, 0), w.a);
+        assertEquals(new Pt(3, 0), w.b);
+    }
 }

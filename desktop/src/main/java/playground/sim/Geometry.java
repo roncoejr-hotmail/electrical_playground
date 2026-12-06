@@ -27,20 +27,25 @@ public final class Geometry {
         };
     }
 
-    /** Rotates a part 90° clockwise about its centre, so it stays where it is on the board. */
+    /** Rotates a part 90° clockwise about its centre where possible, so it stays where it is on the board. */
     public static void rotatePart(Part p) {
         if (p.kind.isTransistor()) {
             p.rot = (p.rot + 1) % 4;
             return;
         }
         if (p.kind == PartKind.GROUND) return;
-        double mx = (p.a.x() + p.b.x()) / 2.0, my = (p.a.y() + p.b.y()) / 2.0;
-        p.a = rotateAbout(p.a, mx, my);
-        p.b = rotateAbout(p.b, mx, my);
+        int sx = p.a.x() + p.b.x(), sy = p.a.y() + p.b.y();
+        // Turning about the exact centre only lands on the grid when its coordinates share parity; otherwise pivot on pin a.
+        if (((sx ^ sy) & 1) != 0) {
+            sx = 2 * p.a.x();
+            sy = 2 * p.a.y();
+        }
+        p.a = turnAbout(p.a, sx, sy);
+        p.b = turnAbout(p.b, sx, sy);
     }
 
-    private static Pt rotateAbout(Pt q, double mx, double my) {
-        return new Pt((int) Math.round(mx - (q.y() - my)), (int) Math.round(my + (q.x() - mx)));
+    private static Pt turnAbout(Pt q, int sx, int sy) {
+        return new Pt((sx - 2 * q.y() + sy) / 2, (sy + 2 * q.x() - sx) / 2);
     }
 
     /** Transform a point in the transistor's local frame (base pin at origin) to grid space. */
