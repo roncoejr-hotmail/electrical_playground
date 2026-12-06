@@ -103,6 +103,8 @@ export default function App() {
   const simRef = useRef(new Simulator())
   const phasesRef = useRef(new Map<string, number>())
   const samplesRef = useRef<Sample[]>([])
+  // Smoothed fraction of unconverged steps, so a rare hard transition doesn't flash the solver warning.
+  const struggleRef = useRef(0)
   const burstsRef = useRef<Burst[]>([])
   const burnedEverRef = useRef(new Set<string>())
   const memRef = useRef<Record<string, unknown>>({})
@@ -150,11 +152,23 @@ export default function App() {
         const burned: string[] = []
         // Cap work per frame so hard nonlinear transitions slow the simulation instead of freezing the UI.
         const deadline = performance.now() + 12
+        let sampled = false
+        let ran = 0
+        let failed = 0
         for (let i = 0; i < steps && performance.now() < deadline; i++) {
           burned.push(...sim.step(DT))
+          ran++
+          if (!sim.converged) failed++
           const r = L.selectedId && (i + 1) % every === 0 ? sim.readings.get(L.selectedId) : undefined
-          if (r) samplesRef.current.push({ t: sim.time, v: r.vab, i: r.current })
+          if (r) {
+            samplesRef.current.push({ t: sim.time, v: r.vab, i: r.current })
+            sampled = true
+          }
         }
+        // The deadline can cut the loop before the first scheduled sample; never leave the scope blank.
+        const last = !sampled && L.selectedId ? sim.readings.get(L.selectedId) : undefined
+        if (last) samplesRef.current.push({ t: sim.time, v: last.vab, i: last.current })
+        struggleRef.current += (failed / Math.max(ran, 1) - struggleRef.current) * 0.1
         if (samplesRef.current.length > 400) samplesRef.current.splice(0, samplesRef.current.length - 400)
         if (burned.length > 0) {
           const ids = new Set(burned)
@@ -206,7 +220,7 @@ export default function App() {
         readings: sim.readings,
         nodeVoltage: (p) => sim.nodeVoltage(p),
         time: sim.time,
-        converged: sim.converged,
+        converged: struggleRef.current < 0.25,
         phases: new Map(phasesRef.current),
         bursts: burstsRef.current.slice(),
         samples: samplesRef.current.slice(),
