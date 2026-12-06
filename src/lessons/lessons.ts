@@ -56,6 +56,14 @@ const near = (v: number | undefined, target: number, tol: number) =>
 const amps = (ctx: GoalCtx, id: string) => Math.abs(ctx.r(id)?.current ?? 0)
 const prop = (ctx: GoalCtx, id: string, key: string) => ctx.part(id)?.props[key]
 
+/** Bright lamps that each see (nearly) the full battery voltage, i.e. are wired in parallel across it. */
+const brightParallel = (c: GoalCtx, count: number) => {
+  const lamps = c.ofKind('lamp')
+  const bat = c.ofKind('battery')[0]
+  if (lamps.length < count || !bat) return false
+  return lamps.every((l) => l.r.brightness >= 0.8 && Math.abs(l.r.vab) >= 0.9 * Math.abs(bat.r.vab))
+}
+
 /** Battery on the left side of a rectangle spanning x0..x1, y0..y1. */
 const batteryLoop = (x0: number, y0: number, y1: number, volts: number): Part[] => {
   const mid = (y0 + y1) / 2
@@ -179,16 +187,14 @@ export const LESSONS: Lesson[] = [
         id: 'parallel',
         text: 'Rewire the bulbs so both shine at 80%+ brightness.',
         check: (c) => {
-          const lamps = c.ofKind('lamp')
-          return lamps.length >= 2 && lamps.every((l) => l.r.brightness >= 0.8)
+          return brightParallel(c, 2)
         },
       },
       {
         id: 'three',
         text: 'Add a third bulb in parallel. Each stays bright, but the battery works harder.',
         check: (c) => {
-          const lamps = c.ofKind('lamp')
-          return lamps.length >= 3 && lamps.every((l) => l.r.brightness >= 0.8)
+          return brightParallel(c, 3)
         },
       },
     ],
