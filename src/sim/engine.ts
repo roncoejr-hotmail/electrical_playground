@@ -14,6 +14,8 @@ const DIODE_IS = 1e-14
 const BJT_IS = 1e-14
 const BETA_R = 1
 const THERMAL_TAU = 0.25
+const MAX_SUBSTEP_DEPTH = 3
+const SUBSTEPS = 4
 export const SHORT_CIRCUIT_AMPS = 3
 
 interface DevState {
@@ -82,6 +84,7 @@ export class Simulator {
   setCircuit(parts: Part[]) {
     const oldV = this.v
     const oldNodeOf = this.nodeOf
+    const wasBroken = this.broken
     this.parts = parts
     this.nodeOf = new Map()
     this.partNodes = new Map()
@@ -130,15 +133,14 @@ export class Simulator {
     this.v = new Float64Array(next)
     for (const [k, idx] of this.nodeOf) {
       const old = oldNodeOf.get(k)
-      if (old !== undefined && old < oldV.length) this.v[idx] = oldV[old]
+      if (idx !== 0 && old !== undefined && old < oldV.length) this.v[idx] = oldV[old]
     }
 
     const ids = new Set(parts.map((p) => p.id))
     for (const id of [...this.state.keys()]) if (!ids.has(id)) this.state.delete(id)
     for (const p of parts) {
       const st = this.state.get(p.id)
-      if (!st) this.state.set(p.id, freshState())
-      else if (!p.broken && st.heat >= 1) st.heat = 0
+      if (!st || (!p.broken && (wasBroken.has(p.id) || st.heat >= 1))) this.state.set(p.id, freshState())
     }
 
     const m = Math.max(next - 1, 0)
@@ -164,6 +166,10 @@ export class Simulator {
 
   /** Advance the simulation by dt seconds. Returns ids of parts that burned out during this step. */
   step(dt: number): string[] {
+    return this.advance(dt, 0)
+  }
+
+  private advance(dt: number, depth: number): string[] {
     const m = this.n - 1
     if (m <= 0) {
       this.time += dt
@@ -173,6 +179,7 @@ export class Simulator {
       (p) => !this.broken.has(p.id) && (p.kind === 'diode' || p.kind === 'led' || p.kind === 'npn' || p.kind === 'pnp'),
     )
     const maxIter = nonlinear ? 200 : 1
+    const vStart = this.v.slice()
     this.converged = false
     for (let iter = 0; iter < maxIter; iter++) {
       this.A.fill(0)
@@ -193,6 +200,13 @@ export class Simulator {
         break
       }
     }
+    if (!this.converged && depth < MAX_SUBSTEP_DEPTH) {
+      // Retry with smaller timesteps rather than trusting (and heating parts with) a failed solve.
+      this.v.set(vStart)
+      const burned: string[] = []
+      for (let k = 0; k < SUBSTEPS; k++) burned.push(...this.advance(dt / SUBSTEPS, depth + 1))
+      return burned
+    }
     for (let i = 1; i < this.n; i++) if (!Number.isFinite(this.v[i])) this.v[i] = 0
 
     this.time += dt
@@ -209,7 +223,8 @@ export class Simulator {
         st.iprev = this.broken.has(p.id) ? 0 : st.iprev + (dt / L) * (this.v[na] - this.v[nb])
       }
     }
-    return this.computeReadings(dt)
+    // Don't accumulate heat from an unconverged solution.
+    return this.computeReadings(this.converged ? dt : 0)
   }
 
   private stampG(a: number, b: number, g: number) {

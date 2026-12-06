@@ -104,14 +104,16 @@ describe('Simulator', () => {
     sim.setCircuit(buildLesson(lesson))
     let flips = 0
     let last = ''
-    for (let i = 0; i < 4000; i++) {
-      sim.step(1e-3)
+    const burned: string[] = []
+    for (let i = 0; i < 8000; i++) {
+      burned.push(...sim.step(5e-4))
       const a = sim.readings.get('led1')!.current
       const b = sim.readings.get('led2')!.current
       const state = a > 5e-3 && b < 1e-3 ? 'A' : b > 5e-3 && a < 1e-3 ? 'B' : last
       if (state !== last && last) flips++
       last = state
     }
+    expect(burned).toEqual([])
     expect(flips).toBeGreaterThanOrEqual(4)
   })
 
@@ -148,5 +150,30 @@ describe('normalizeWires', () => {
       const { sim } = run(buildLesson(lesson), 0.05)
       expect(sim.converged).toBe(true)
     }
+  })
+
+  it('keeps the blinker intact at the workbench timestep', () => {
+    expect(run(buildLesson(LESSONS.find((l) => l.id === 'blinker')!), 2, 5e-4).burned).toEqual([])
+  })
+
+  it('pins a newly grounded node to 0 V', () => {
+    const parts = loop(9, [mk('resistor', 0, 0, 4, 0, { resistance: 1000 }, 'r1'), mk('resistor', 4, 0, 8, 0, { resistance: 1000 }, 'r2')])
+    const { sim } = run(parts, 0.01)
+    sim.setCircuit([...parts, mk('ground', 4, 0, 4, 0)])
+    expect(sim.nodeVoltage({ x: 4, y: 0 })).toBe(0)
+    sim.step(1e-3)
+    expect(sim.readings.get('r2')!.terminalV[0]).toBe(0)
+  })
+
+  it('discharges a capacitor when it is repaired', () => {
+    const cap = mk('capacitor', 0, 0, 8, 0, { capacitance: 1e-6, rating: 16 }, 'c')
+    const parts = loop(24, [cap])
+    const { sim, burned } = run(parts, 0.01)
+    expect(burned).toContain('c')
+    const repaired = [{ ...cap, broken: false }, mk('wire', 8, 0, 8, 4), mk('wire', 8, 4, 0, 4), mk('resistor', 0, 4, 0, 0, { resistance: 1000 })]
+    sim.setCircuit(repaired)
+    const after: string[] = []
+    for (let i = 0; i < 10; i++) after.push(...sim.step(1e-3))
+    expect(after).toEqual([])
   })
 })
