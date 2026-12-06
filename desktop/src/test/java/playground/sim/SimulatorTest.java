@@ -169,5 +169,24 @@ class SimulatorTest {
         assertEquals(2.2e-6, Si.parse("2.2 µF"), 1e-18);
         assertEquals("4.5 mA", Si.fmt(0.0045, "A"));
         assertEquals("1 kΩ", Si.fmt(1000, "Ω"));
+        assertEquals(4700, Si.parse("4.7kΩ"));
+        assertEquals(null, Si.parse("4,7k"));
+    }
+
+    @Test
+    void placingAcrossTwoWireSegmentsInsertsInSeries() {
+        List<Part> parts = loop(9, mk(PartKind.WIRE, 0, 0, 4, 0, null), mk(PartKind.WIRE, 4, 0, 8, 0, null));
+        List<Part> next = Geometry.place(parts, mk(PartKind.RESISTOR, 2, 0, 6, 0, "r", "resistance", 1000.0));
+        assertTrue(run(next, 0.01).sim.reading("r").current() > 8e-3);
+    }
+
+    @Test
+    void overdrivenSeriesBulbsDoNotPassParallelLesson() {
+        var lesson = Lessons.byId("parallel");
+        List<Part> parts = lesson.buildCircuit();
+        for (Part p : parts) if (p.id.equals("bat")) p.props.put("voltage", 12.0);
+        Simulator sim = run(parts, 0.05).sim;
+        var ctx = new Lessons.GoalCtx(parts, sim.readings(), null, java.util.Set.of(), new HashMap<>());
+        assertTrue(!lesson.goals().getFirst().check().test(ctx));
     }
 }
