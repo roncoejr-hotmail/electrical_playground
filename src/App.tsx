@@ -142,8 +142,18 @@ export default function App() {
       const L = latest.current
       if (L.running) {
         const steps = Math.max(1, Math.min(800, Math.round((dtReal * L.speed) / DT)))
+        // Sample the scope fast enough to resolve the fastest AC source (~40 samples per cycle).
+        let fmax = 0
+        for (const p of L.parts) if (p.kind === 'ac') fmax = Math.max(fmax, Number(p.props.frequency) || 0)
+        const perFrame = Math.max(1, Math.min(steps, Math.ceil(steps * DT * fmax * 40)))
+        const every = Math.max(1, Math.floor(steps / perFrame))
         const burned: string[] = []
-        for (let i = 0; i < steps; i++) burned.push(...sim.step(DT))
+        for (let i = 0; i < steps; i++) {
+          burned.push(...sim.step(DT))
+          const r = L.selectedId && (i + 1) % every === 0 ? sim.readings.get(L.selectedId) : undefined
+          if (r) samplesRef.current.push({ t: sim.time, v: r.vab, i: r.current })
+        }
+        if (samplesRef.current.length > 400) samplesRef.current.splice(0, samplesRef.current.length - 400)
         if (burned.length > 0) {
           const ids = new Set(burned)
           for (const p of L.parts) {
@@ -158,11 +168,6 @@ export default function App() {
           for (const f of flowCurrents(p, sim.readings.get(p.id))) {
             phasesRef.current.set(f.key, ((phasesRef.current.get(f.key) ?? 0) + flowSpeed(f.i) * dtReal) % 18000)
           }
-        }
-        const r = L.selectedId ? sim.readings.get(L.selectedId) : undefined
-        if (r) {
-          samplesRef.current.push({ t: sim.time, v: r.vab, i: r.current })
-          if (samplesRef.current.length > 400) samplesRef.current.splice(0, samplesRef.current.length - 400)
         }
       }
       burstsRef.current = burstsRef.current.filter((b) => now - b.t0 < 1500)
