@@ -543,12 +543,11 @@ public final class App {
 
     private void boardInput() {
         ImGuiIO io = ImGui.getIO();
-        boolean keys = !io.getWantCaptureKeyboard();
-        if (keys) shortcuts(io);
         boolean overUi = io.getWantCaptureMouse();
         float[] m = mouseWorld();
         Part h = overUi ? null : hit(m[0], m[1]);
         hoverId = h == null || placeKind != null || wireTool ? null : h.id;
+        if (!io.getWantCaptureKeyboard()) shortcuts(io);
 
         if (!overUi && io.getMouseWheel() != 0) {
             float before = px;
