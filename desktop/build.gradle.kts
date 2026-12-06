@@ -6,7 +6,7 @@ group = "playground"
 version = "0.1.0"
 
 val lwjglVersion = "3.3.6"
-val imguiVersion = "1.89.0"
+val imguiVersion = "1.88.0" // 1.89+ Linux natives need glibc 2.38; 1.88 runs on glibc 2.33+
 // Natives for every supported desktop so one build runs on Windows, macOS (Apple Silicon/Intel) and Linux.
 val lwjglNatives = listOf("natives-windows", "natives-linux", "natives-macos-arm64", "natives-macos")
 
