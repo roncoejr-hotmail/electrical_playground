@@ -13,6 +13,7 @@ import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiInputTextFlags;
 import imgui.flag.ImGuiKey;
+import imgui.flag.ImGuiSliderFlags;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.glfw.ImGuiImplGlfw;
 import imgui.type.ImInt;
@@ -879,12 +880,12 @@ public final class App {
                 ImGui.pushItemWidth(-1);
                 if (spec.log()) {
                     float[] lv = {(float) Math.log10(Math.max(v, spec.min()))};
-                    if (ImGui.sliderFloat("##" + spec.key(), lv, (float) Math.log10(spec.min()), (float) Math.log10(spec.max()), Si.fmt(v, spec.unit()))) {
-                        editProp(p, spec.key(), snap(Math.pow(10, lv[0])));
+                    if (ImGui.sliderFloat("##" + spec.key(), lv, (float) Math.log10(spec.min()), (float) Math.log10(spec.max()), Si.fmt(v, spec.unit()), ImGuiSliderFlags.AlwaysClamp)) {
+                        editProp(p, spec.key(), Math.max(spec.min(), Math.min(spec.max(), snap(Math.pow(10, lv[0])))));
                     }
                 } else {
                     float[] fv = {(float) v};
-                    if (ImGui.sliderFloat("##" + spec.key(), fv, (float) spec.min(), (float) spec.max(), Si.fmt(v, spec.unit()))) {
+                    if (ImGui.sliderFloat("##" + spec.key(), fv, (float) spec.min(), (float) spec.max(), Si.fmt(v, spec.unit()), ImGuiSliderFlags.AlwaysClamp)) {
                         double step = spec.step() > 0 ? spec.step() : 0;
                         editProp(p, spec.key(), step > 0 ? Math.round(fv[0] / step) * step : fv[0]);
                     }
