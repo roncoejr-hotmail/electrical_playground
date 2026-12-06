@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 public final class Si {
     private static final double[] SCALES = {1e6, 1e3, 1, 1e-3, 1e-6, 1e-9, 1e-12};
     private static final String[] PREFIXES = {"M", "k", "", "m", "µ", "n", "p"};
-    private static final Pattern PATTERN = Pattern.compile("^(-?\\d*\\.?\\d+(?:[eE][-+]?\\d+)?)\\s*([pnuµmkKM]?)");
+    private static final Pattern PATTERN = Pattern.compile("^(-?\\d*\\.?\\d+(?:[eE][-+]?\\d+)?)\\s*([pnuµmkKM]?)[A-Za-zΩ]*$");
     private static final Map<String, Double> MULT = Map.of("p", 1e-12, "n", 1e-9, "u", 1e-6, "µ", 1e-6, "m", 1e-3, "", 1.0,
             "k", 1e3, "K", 1e3, "M", 1e6);
 
