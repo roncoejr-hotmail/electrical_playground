@@ -213,7 +213,15 @@ export function Board(props: Props) {
       else if (!ptEq(d.start, d.cur)) part = makePart(tool, d.start, d.cur)
       else if (tool !== 'wire') part = makePart(tool, d.start, { x: d.start.x + 4, y: d.start.y })
       if (part) {
-        props.commit(normalizeWires([...partsRef.current, part]))
+        const placed = part
+        let next = normalizeWires([...partsRef.current, placed])
+        if (placed.kind !== 'wire' && !isTransistor(placed)) {
+          // A part dropped onto a wire is inserted in series: drop the wire piece that would short it.
+          const shorts = (q: Part) =>
+            q.kind === 'wire' && ((ptEq(q.a, placed.a) && ptEq(q.b, placed.b)) || (ptEq(q.a, placed.b) && ptEq(q.b, placed.a)))
+          next = next.filter((q) => !shorts(q))
+        }
+        props.commit(next)
         if (tool !== 'wire') props.onSelect(part.id)
       }
       if (tool !== 'wire' && !d.keep && !e.shiftKey) props.setTool('select')
@@ -263,8 +271,8 @@ export function Board(props: Props) {
     const hp = hover.partId ? parts.find((p) => p.id === hover.partId) : undefined
     const hr = hp ? readings.get(hp.id) : undefined
     const pin = pinCount.get(ptKey(hover.pt))
-    if (pin && (!hp || hp.kind === 'wire')) {
-      tooltip = { title: 'Node', lines: [si(nodeVoltage(hover.pt) ?? 0, 'V')] }
+    if (pin || hp?.kind === 'wire') {
+      tooltip = { title: 'Node', lines: [si(nodeVoltage(pin ? hover.pt : hp!.a) ?? 0, 'V')] }
     } else if (hp && hr) {
       const lines =
         hp.kind === 'ground'

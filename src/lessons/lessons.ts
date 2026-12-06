@@ -120,7 +120,10 @@ export const LESSONS: Lesson[] = [
         text: 'Add a second resistor in the loop (drop it on a wire). Both carry the same current!',
         check: (c) => {
           const rs = c.ofKind('resistor')
-          return rs.length >= 2 && rs.every((x) => Math.abs(x.r.current) > 1e-4)
+          if (rs.length < 2) return false
+          const currents = rs.map((x) => Math.abs(x.r.current))
+          const lo = Math.min(...currents)
+          return lo > 1e-4 && Math.max(...currents) - lo < lo * 0.02
         },
       },
     ],
