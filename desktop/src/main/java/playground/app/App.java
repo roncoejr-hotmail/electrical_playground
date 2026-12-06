@@ -99,8 +99,8 @@ public final class App {
     private boolean dragMoved;
     private boolean panning;
     private Pt wireStart;
-    private final ImString siText = new ImString(32);
-    private String siFor = "";
+    private final Map<String, ImString> siText = new HashMap<>();
+    private String siEditing = "";
 
     /** @param lessonId lesson to open at startup, or null to resume the sandbox (or start lesson 1 on first launch) */
     public App(String lessonId) {
@@ -890,14 +890,15 @@ public final class App {
                     }
                 }
                 String key = p.id + "/" + spec.key();
-                if (!key.equals(siFor) && !ImGui.isAnyItemActive()) {
-                    siText.set(Si.fmt(v, ""));
-                    siFor = key;
-                }
-                if (ImGui.inputText("##exact" + spec.key(), siText, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll)) {
-                    Double parsed = Si.parse(siText.get());
+                ImString text = siText.computeIfAbsent(spec.key(), k -> new ImString(32));
+                if (!key.equals(siEditing)) text.set(Si.fmt(v, ""));
+                boolean entered = ImGui.inputText("##exact" + spec.key(), text, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll);
+                if (ImGui.isItemActive()) siEditing = key;
+                else if (key.equals(siEditing)) siEditing = "";
+                if (entered) {
+                    Double parsed = Si.parse(text.get());
                     if (parsed != null && parsed >= spec.min() && parsed <= spec.max()) editProp(p, spec.key(), parsed);
-                    siFor = "";
+                    siEditing = "";
                 }
                 if (ImGui.isItemHovered()) ImGui.setTooltip("Type an exact value like 4.7k, 220, 10u or 1e3 and press Enter");
                 ImGui.popItemWidth();
